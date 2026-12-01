@@ -1,0 +1,32 @@
+{
+  "primary": { "type": "browser", "bundleID": "com.google.Chrome" },
+  "alternative": { "type": "prompt" },
+  "rules": [
+    {
+      "name": "Links from Slack -> work profile",
+      "sourceApps": ["com.tinyspeck.slackmacgap"],
+      "destination": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 8" }
+    },
+    {
+      "name": "shop.example -> shop profile",
+      "hosts": ["shop.example"],
+      "destination": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 3" }
+    },
+    {
+      "name": "bank.example -> bank profile",
+      "hosts": ["bank.example"],
+      "destination": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 9" }
+    },
+    {
+      "name": "Org GitHub in Firefox",
+      "hosts": ["github.com/acme"],
+      "destination": { "type": "browser", "bundleID": "org.mozilla.firefox" }
+    },
+    {
+      "name": "Disabled rule never matches",
+      "enabled": false,
+      "hosts": ["example.org"],
+      "destination": { "type": "browser", "bundleID": "com.apple.Safari" }
+    }
+  ]
+}

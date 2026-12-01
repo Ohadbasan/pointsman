@@ -1,0 +1,151 @@
+[
+  { "note": "plain link -> primary",
+    "url": "https://news.ycombinator.com/item?id=1",
+    "expectURL": "https://news.ycombinator.com/item?id=1",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Slack source rule",
+    "url": "https://docs.google.com/document/d/abc/edit", "source": "com.tinyspeck.slackmacgap",
+    "expectURL": "https://docs.google.com/document/d/abc/edit",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 8" } },
+
+  { "note": "source bundle IDs compare case-insensitively",
+    "url": "https://example.com/", "source": "com.TinySpeck.SlackMacGap",
+    "expectURL": "https://example.com/",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 8" } },
+
+  { "note": "host rule matches subdomain",
+    "url": "https://app.shop.example/dashboard",
+    "expectURL": "https://app.shop.example/dashboard",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 3" } },
+
+  { "note": "host rule must not match lookalike domain",
+    "url": "https://notshop.example/",
+    "expectURL": "https://notshop.example/",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "path-prefix host rule",
+    "url": "https://github.com/acme/app/pull/1",
+    "expectURL": "https://github.com/acme/app/pull/1",
+    "expect": { "type": "browser", "bundleID": "org.mozilla.firefox" } },
+
+  { "note": "path prefix must respect segment boundary",
+    "url": "https://github.com/acme-fork/x",
+    "expectURL": "https://github.com/acme-fork/x",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "disabled rule is skipped",
+    "url": "https://example.org/",
+    "expectURL": "https://example.org/",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Fn beats rules",
+    "url": "https://app.shop.example/", "modifiers": ["function"],
+    "expectURL": "https://app.shop.example/",
+    "expect": { "type": "prompt" } },
+
+  { "note": "Outlook SafeLinks unwrapped before rule matching",
+    "url": "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.bank.example%2Fquote%3Fid%3D7&data=05%7C01&sdata=x&reserved=0",
+    "expectURL": "https://www.bank.example/quote?id=7",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 9" } },
+
+  { "note": "Google redirect",
+    "url": "https://www.google.com/url?sa=t&rct=j&q=&esrc=s&url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1&usg=x",
+    "expectURL": "https://example.com/a?b=1",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Google redirect on country domain",
+    "url": "https://www.google.co.il/url?q=https://example.com/il&sa=U",
+    "expectURL": "https://example.com/il",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Slack redirect",
+    "url": "https://slack-redir.net/link?url=https%3A%2F%2Fshop.example%2Fx",
+    "expectURL": "https://shop.example/x",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 3" } },
+
+  { "note": "Facebook outbound",
+    "url": "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2F%3Ffbclid%3Dabc&h=AT0",
+    "expectURL": "https://example.com/",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "nested: SafeLinks wrapping Google",
+    "url": "https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fexample.com%252Fnested&data=1",
+    "expectURL": "https://example.com/nested",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Proofpoint v2",
+    "url": "https://urldefense.proofpoint.com/v2/url?u=https-3A__example.com_path&d=DwMF&c=x",
+    "expectURL": "https://example.com/path",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Proofpoint v3 simple",
+    "url": "https://urldefense.com/v3/__https://example.com/v3path__;!!abc$",
+    "expectURL": "https://example.com/v3path",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "network shortener is left alone offline",
+    "url": "https://t.co/abc123",
+    "expectURL": "https://t.co/abc123",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "wrapper pointing at a non-http scheme is not followed",
+    "url": "https://www.google.com/url?q=javascript:alert(1)",
+    "expectURL": "https://www.google.com/url?q=javascript:alert(1)",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "utm stripped, other params and fragment kept",
+    "url": "https://example.com/p?id=5&utm_source=nl&utm_medium=email#sec",
+    "expectURL": "https://example.com/p?id=5#sec",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "all params tracking -> no dangling ?",
+    "url": "https://example.com/p?gclid=1&fbclid=2",
+    "expectURL": "https://example.com/p",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "YouTube si removed, v kept",
+    "url": "https://youtu.be/dQw4w9WgXcQ?si=abcdEFG&t=42",
+    "expectURL": "https://youtu.be/dQw4w9WgXcQ?t=42",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "per-host param not stripped elsewhere",
+    "url": "https://example.com/?si=keep",
+    "expectURL": "https://example.com/?si=keep",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "encoded query values survive stripping untouched",
+    "url": "https://example.com/s?q=a%2Bb%20c&utm_campaign=x",
+    "expectURL": "https://example.com/s?q=a%2Bb%20c",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Zoom meeting -> Zoom app",
+    "url": "https://us02web.zoom.us/j/81234567890?pwd=AbCdEf123",
+    "expectURL": "zoommtg://zoom.us/join?action=join&confno=81234567890&pwd=AbCdEf123",
+    "expect": { "type": "app", "bundleID": "us.zoom.xos" } },
+
+  { "note": "Zoom non-meeting page stays in browser",
+    "url": "https://zoom.us/pricing",
+    "expectURL": "https://zoom.us/pricing",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "Teams meeting -> Teams app",
+    "url": "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d",
+    "expectURL": "msteams:/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d",
+    "expect": { "type": "app", "bundleID": "com.microsoft.teams2" } },
+
+  { "note": "Figma file -> Figma app",
+    "url": "https://www.figma.com/design/AbC123/My-File?node-id=1-2",
+    "expectURL": "https://www.figma.com/design/AbC123/My-File?node-id=1-2",
+    "expect": { "type": "app", "bundleID": "com.figma.Desktop" } },
+
+  { "note": "Meet -> Chrome",
+    "url": "https://meet.google.com/abc-defg-hij",
+    "expectURL": "https://meet.google.com/abc-defg-hij",
+    "expect": { "type": "browser", "bundleID": "com.google.Chrome" } },
+
+  { "note": "user rule beats built-in app route",
+    "url": "https://us02web.zoom.us/j/1", "source": "com.tinyspeck.slackmacgap",
+    "expectURL": "https://us02web.zoom.us/j/1",
+    "expect": { "type": "profile", "bundleID": "com.google.Chrome", "profile": "Profile 8" } }
+]

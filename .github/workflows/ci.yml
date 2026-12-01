@@ -1,0 +1,11 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit + golden corpus tests
+        run: swift test
+      - name: Build app bundles
+        run: ./scripts/build-app.sh
