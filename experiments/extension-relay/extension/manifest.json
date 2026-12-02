@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Pointsman Relay (experiment)",
+  "version": "0.1",
+  "description": "Receives links from the Pointsman app over localhost and opens them in this profile.",
+  "background": { "service_worker": "sw.js" },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["ws://127.0.0.1/*"]
+}

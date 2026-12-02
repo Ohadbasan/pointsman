@@ -89,3 +89,7 @@ Also `pointsman:settings` (optionally `?tab=rules`) and `pointsman:grant-profile
 - `.claude/skills/verify-pointsman`: drives an isolated verification build end to end and keeps proof.
 
 Docs: [FEATURES.md](docs/FEATURES.md) (feature-by-feature status) · [EXPERIMENTS.md](docs/EXPERIMENTS.md) (measurements behind the design)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

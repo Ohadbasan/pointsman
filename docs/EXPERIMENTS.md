@@ -125,7 +125,7 @@ Also available as `open pointsman://grant-profiles`.
 
 Gotchas found:
 - Opening the panel at the parent with the folder name preselected did not select it; users granted the parent. Opening *inside* the folder fixed it.
-- An App Store build would need the sandbox, which blocks the profile launch. Distribution outside the App Store (already the plan) avoids this.
+- An App Store build needs the sandbox. None of the launch methods in §7a work there (below); a companion browser extension does work (§7b).
 - Ad-hoc signed dev builds may need re-granting after a rebuild (the code signature changes).
 - Windows (picker, grant panel) must open on the screen with the mouse; `NSScreen.main` put them on the other display.
 
@@ -134,3 +134,68 @@ Gotchas found:
 Info.plist can't tell browsers from terminals: iTerm, kitty and T3 Code declare `http`/`https` and HTML the same way
 Chrome does. Filtering on "handles https AND HTML" still showed iTerm, T3 Code and kitty. Implemented: an explicit
 known-browser list (`ProfileParser.knownBrowsers`).
+
+## 7a. Opening a profile from inside the App Sandbox
+
+Question: can a sandboxed (App Store-eligible) app open a link in a specific Chrome profile?
+Harness: `experiments/sandbox-launch/` (sandboxed, ad-hoc signed `SandboxProbe.app`). Each method sent
+`https://example.com/?t=<run>-<method>` to Chrome **Profile 8** (not the last-used profile) while Chrome was running.
+Proof: each profile's `History` DB, checked after 30 s. Run `sbx231704`, 2026-12-01.
+
+| Method (sandboxed) | API result | Landed in |
+|---|---|---|
+| `NSWorkspace.openApplication` + `arguments` | ok | nowhere (arguments dropped) |
+| same, `createsNewApplicationInstance` | ok | nowhere |
+| `NSWorkspace.open([url], withApplicationAt:)` + `--profile-directory` | ok | **Default** (URL kept, profile argument dropped) |
+| `Process` `/usr/bin/open -na … --args` | exit 0 | nowhere |
+| `Process` exec Chrome binary directly | exit 5 (Chrome's crashpad denied by the inherited sandbox) | nowhere |
+
+Result: the sandbox strips launch arguments on every path tried, so no plain sandboxed method reaches a chosen profile.
+Not tested: sandbox temporary-exception entitlements (App Review may reject them). The extension route works: §7b.
+
+## 7b. Opening a profile from the sandbox via a companion extension
+
+Harness: `experiments/extension-relay/`. `RelayProbe.app` is sandboxed with only `com.apple.security.network.server`
+and runs a WebSocket server on `127.0.0.1:47811`. An MV3 extension (`extension/`) in each profile connects, says hello
+with a random id kept in `chrome.storage.local`, and opens any URL it is sent with `chrome.tabs.create`.
+Mapping id → profile folder: the id is stored in `<profile>/Local Extension Settings/<ext id>/`, so the app can find
+it by scanning profile folders (it already has read access to them after Grant Access).
+
+Browser: Chrome for Testing 158, fresh user-data-dir with Profile A and Profile B, extension via `--load-extension`
+(branded Chrome no longer accepts that flag; real users would install it from the Chrome Web Store).
+Profile A was last used. Run `ext232907`, 2026-12-01. Proof: each profile's `History` DB.
+
+| Sent to | Landed in | Latency (relay log, 1 s resolution) |
+|---|---|---|
+| Profile B (not last used) | Profile B only ✅ | same second |
+| Profile A | Profile A only ✅ | same second |
+| Profile B again | Profile B only ✅ | same second |
+| Profile B after 95 s idle (MV3 worker sleep risk) | Profile B only ✅ | same second |
+
+Result: a sandboxed, App Store-eligible app **can** open links in a chosen profile, via a companion extension.
+Costs: the user installs the extension once per profile; the app must be running (it is, as the default browser);
+if Chrome isn't running, the app has to launch it first and wait for the extension to connect (not tested).
+Found and fixed: concurrent startup events minted two ids per profile; `clientId()` is now memoized (fix not re-run).
+Not tested: Firefox (WebExtensions has the same APIs), Chrome closed at click time, Web Store review.
+
+## 7c. Opening a profile from the sandbox via Chrome's SingletonSocket
+
+A running Chrome listens on `<user data dir>/SingletonSocket` (a symlink into `$TMPDIR/com.google.Chrome.*/`).
+A second `chrome` process normally connects there and sends its command line as
+`START\0<cwd>\0<argv0>\0<arg>…` and Chrome replies `ACK`. Sending `--profile-directory=Profile 8 <url>` this way
+needs no launch arguments. Harness: `experiments/singleton-socket/` (one binary, one sandboxed bundle per entitlement set).
+Profile 8 was not the last-used profile. Runs `sock093356`, `sock093433`, `sock093452`, 2026-12-02. Proof: each profile's `History` DB.
+
+| Sender | connect() | Landed in |
+|---|---|---|
+| Unsandboxed shell (python) | ✅ ACK | Profile 8 only ✅ |
+| Sandboxed, no exceptions | ❌ EPERM | — |
+| + `network.client` | ❌ EPERM | — |
+| + `temporary-exception.files.absolute-path.read-write` `/private/var/folders/` | ❌ EPERM | — |
+| + same exception, exact socket folder | ❌ EPERM | — |
+| + `temporary-exception.sbpl` `(allow network-outbound (remote unix-socket (subpath "/private/var/folders")))` | ✅ ACK | Profile 8 only ✅ |
+
+Result: the socket route works only when the sandbox gets a custom SBPL rule; file exceptions don't grant socket connects.
+As far as known, App Review does not accept `temporary-exception.sbpl`, so this is not an App Store route. It does work
+for the unsandboxed build (the extra `open -na` process could be skipped) and needs no extension.
+Some App Store link routers open profiles without an extension; how they do it inside the sandbox remains unknown.

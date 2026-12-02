@@ -3,7 +3,7 @@ import Foundation
 /// Removes tracking query parameters.
 ///
 /// The list is hand-maintained on purpose: the ClearURLs dataset is LGPL-3.0, so bundling it
-/// is a licensing decision for the maintainer.
+/// would add LGPL-3.0 terms to this MIT project.
 public enum TrackingStripper {
     /// Removed on every host.
     static let global: Set<String> = [
