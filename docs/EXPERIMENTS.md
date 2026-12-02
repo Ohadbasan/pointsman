@@ -198,4 +198,23 @@ Profile 8 was not the last-used profile. Runs `sock093356`, `sock093433`, `sock0
 Result: the socket route works only when the sandbox gets a custom SBPL rule; file exceptions don't grant socket connects.
 As far as known, App Review does not accept `temporary-exception.sbpl`, so this is not an App Store route. It does work
 for the unsandboxed build (the extra `open -na` process could be skipped) and needs no extension.
-Some App Store link routers open profiles without an extension; how they do it inside the sandbox remains unknown.
+See §7d: a shipping App Store link router does it with plain sandbox entitlements.
+
+## 7d. What a shipping sandboxed link router is entitled to
+
+Read the public code-signing entitlements (`codesign -d --entitlements`) of a commercial link router's trial build
+that lists and opens Chrome profiles (no decompiling; the download was deleted right after). 2026-12-02.
+
+- `com.apple.security.app-sandbox`, `com.apple.security.files.user-selected.read-write`, `com.apple.security.network.client`. Nothing else: no temporary exceptions.
+- Its docs say profile support stops working if the browser folder's Files & Folders permission is revoked.
+
+So a plain sandbox plus a user-granted browser folder is enough to open profiles. Tested here and **failed**
+(`experiments/granted-socket/`, run `gsock103606`, same three entitlements, Chrome folder granted via an open event, `scoped=true`):
+
+| Route | Result |
+|---|---|
+| SingletonSocket through the granted folder's symlink | ❌ EPERM |
+| SingletonSocket at the resolved `$TMPDIR` path | ❌ EPERM |
+
+Untested hypothesis: the sandbox drops launch arguments only for ad-hoc-signed apps (§7a used ad-hoc signing),
+and a Developer ID/App Store-signed app keeps them. Needs a real signing identity; none on this Mac.
