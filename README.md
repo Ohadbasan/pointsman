@@ -16,6 +16,7 @@ A pointsman is the railway worker who throws the switch that sends each train on
 - **into desktop apps.** Zoom, Teams and Figma links open in their apps; Meet goes to Chrome.
 - **through a picker when you hold Fn (🌐).** Every browser and profile, one keypress away.
 - **cleaned first.** Tracking parameters removed, Outlook SafeLinks and other redirect wrappers unwrapped.
+- **from inside Chrome too.** Right-click a link, or click the toolbar button, with the [Chrome extension](Extensions/Chrome/README.md).
 
 It adds about **10 ms** per link (measured: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) §4).
 
@@ -34,6 +35,7 @@ The build is ad-hoc signed, not notarized, so the first launch needs right-click
 
 Open `build/Pointsman.app`. Settings opens on first launch: click **Make Default…** and approve macOS's dialog.
 To list browser profiles, choose **Grant Access to Browser Profiles…** from the menu bar icon and click Grant Access once per browser.
+For links inside Chrome, load the extension: `chrome://extensions` › Developer mode › **Load unpacked** › `Extensions/Chrome` (once per profile).
 
 ## Use
 
