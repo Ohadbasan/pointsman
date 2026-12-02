@@ -20,6 +20,7 @@ Legend: ✅ verified end-to-end on a real Mac · 🧪 built + unit-tested or com
 | Short URL expansion | opt-in, one HEAD request, 1.5 s budget | 🧪 |
 | Tracking parameter removal | hand-maintained list | ✅ golden tests |
 | Force HTTPS except local addresses | Extras toggle | 🧪 unit-tested |
+| Send links from inside Chrome (context menu, toolbar button) | Chrome extension + native messaging host in the app | ✅ toolbar → picker (Chrome for Testing); 🧪 context menu |
 
 ## Browser prompt (picker)
 
@@ -66,7 +67,7 @@ Legend: ✅ verified end-to-end on a real Mac · 🧪 built + unit-tested or com
 
 | Feature | Why not yet |
 |---|---|
-| Browser extensions (Safari, Chrome, Firefox) | Three separate extension projects plus store review. Workaround: the URL scheme from any tool. |
+| Safari and Firefox extensions | Chrome extension is built (see Routing). Safari needs an Xcode app extension; Firefox needs its own native-host manifest. |
 | Shortcuts app actions (Open URLs, Set Default Browser, …) | App Intents need an Xcode project build; this repo builds with SwiftPM. Rules can already *run* shortcuts. |
 | Passing context (source app etc.) to shortcuts | Shortcut gets the link text only. |
 | Spotify → Apple Music conversion | Possible today as a rule with a transform script; not packaged. |

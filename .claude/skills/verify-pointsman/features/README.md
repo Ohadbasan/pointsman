@@ -34,3 +34,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Browser profiles](./profiles.md): listing Chrome/Firefox profiles (needs the per-folder grant) and opening links in a chosen profile.
 - [URL scheme and multi-link open](./url-scheme.md): `pointsman:open` with `url=` (repeatable), `app=`, `profile=`, `privateBrowser:`, `prompt`.
 - [Settings and History windows](./settings-history.md): Settings tabs, live config reload, History recording.
+- [Chrome extension](./chrome-extension.md): sending links from inside Chrome to Pointsman (toolbar button, context menu) via native messaging.

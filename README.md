@@ -43,6 +43,7 @@ To list browser profiles, choose **Grant Access to Browser Profiles…** from th
 | Hold Fn (🌐) and click | The picker: `1`–`9` or a letter picks; `⌘`-click = always open this site here; `⌃` = background; `⇧`/`⌘C` = copy; `⌥` = copy/share |
 | Menu bar icon | Primary browser or profile, Fn browser, `⌥`-click to launch a browser, History (`⌘Y`), Settings (`⌘,`) |
 | Select text with links › Services | **Open URLs with Pointsman** (hold `⌥` for the picker) |
+| Inside Chrome (right-click a link, or the toolbar button) | The picker, via the [Chrome extension](Extensions/Chrome/README.md). Fn+click can't work inside a browser: those clicks never leave it. |
 
 <p align="center">
   <img src="docs/assets/settings.png" width="620" alt="Pointsman settings">
@@ -86,6 +87,7 @@ Also `pointsman:settings` (optionally `?tab=rules`) and `pointsman:grant-profile
 - `Sources/PointsmanCore`: pure routing (rules, unwrapping, tracking, transforms), no AppKit, fully unit-tested.
 - `Sources/PointsmanApp`: menu-bar app, picker, Settings, History, launcher.
 - `Sources/pmprobe`: experiment and benchmark CLI. `Sources/Sink`: test receiver app.
+- `Extensions/Chrome`: browser extension that sends links from inside Chrome to Pointsman (native messaging).
 - `.claude/skills/verify-pointsman`: drives an isolated verification build end to end and keeps proof.
 
 Docs: [FEATURES.md](docs/FEATURES.md) (feature-by-feature status) · [EXPERIMENTS.md](docs/EXPERIMENTS.md) (measurements behind the design)

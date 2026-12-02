@@ -73,6 +73,8 @@ public struct ControlCommand: Equatable {
     public var background: Bool
     /// `pointsman:settings?tab=rules` opens Settings on that tab.
     public var tab: String? = nil
+    /// Bundle ID of the app the link came from, when the sender knows better than the Apple Event (the browser extension host).
+    public var source: String? = nil
 
     public static func parse(_ url: URL) -> ControlCommand? {
         guard url.scheme?.lowercased() == "pointsman",
@@ -102,7 +104,8 @@ public struct ControlCommand: Equatable {
         }
         return ControlCommand(kind: kind, urls: urls, forcePrompt: items.contains { $0.name == "prompt" },
                               forced: forced, background: items.contains { $0.name == "background" },
-                              tab: items.first { $0.name == "tab" }?.value)
+                              tab: items.first { $0.name == "tab" }?.value,
+                              source: items.first { $0.name == "source" }?.value)
     }
 }
 

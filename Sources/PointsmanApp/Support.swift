@@ -273,6 +273,21 @@ enum ProfileAccess {
         }
     }
 
+    /// Writes a file inside a browser folder, creating its parent, falling back to the folder grant.
+    static func write(_ data: Data, to file: URL) throws {
+        let dir = file.deletingLastPathComponent()
+        func attempt() throws {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        }
+        do { try attempt() } catch {
+            guard let folder = bookmarks().first(where: { file.path.hasPrefix($0.path + "/") }) else { throw error }
+            let ok = folder.startAccessingSecurityScopedResource()
+            defer { if ok { folder.stopAccessingSecurityScopedResource() } }
+            try attempt()
+        }
+    }
+
     /// Browser data folders that exist on this Mac and hold profiles.
     static func folders() -> [(name: String, url: URL)] {
         let base = realHome.appendingPathComponent("Library/Application Support")

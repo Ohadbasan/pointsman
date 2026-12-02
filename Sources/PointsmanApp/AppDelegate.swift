@@ -30,6 +30,7 @@ import PointsmanCore
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if dataDirOverride == nil { NativeHost.installManifests() }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = NSImage(systemSymbolName: "arrow.triangle.branch", accessibilityDescription: "Pointsman")
         let menu = NSMenu()
@@ -80,7 +81,7 @@ import PointsmanCore
 
         if let cmd = ControlCommand.parse(url) {
             switch cmd.kind {
-            case .open: dispatch(cmd.urls, source: SourceProbe.capture(event).chosenBundleID, forced: cmd.forced,
+            case .open: dispatch(cmd.urls, source: cmd.source ?? SourceProbe.capture(event).chosenBundleID, forced: cmd.forced,
                                  forcePrompt: cmd.forcePrompt, background: cmd.background)
             case .grantProfiles: ProfileAccess.requestGrant()
             case .settings: SettingsWindowController.shared.show(tab: cmd.tab.flatMap { t in SettingsTab.allCases.first { $0.rawValue.lowercased() == t.lowercased() } } ?? .general)

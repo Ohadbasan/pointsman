@@ -272,6 +272,7 @@ final class KeyPanel: NSPanel {
         // Clicking elsewhere dismisses, unless a share sheet / context menu took focus briefly.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
             guard let self, !self.done, !self.panel.isKeyWindow, NSApp.keyWindow == nil else { return }
+            EventLog.write(["event": "picker-dismissed", "reason": "lost-focus", "frontmost": NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-"])
             self.finish(.cancel)
         }
     }

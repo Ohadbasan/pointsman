@@ -142,6 +142,7 @@ let corpus: [CorpusCase] = (try? JSONDecoder().decode([CorpusCase].self, from: f
         #expect(priv.forced == .privateWindow(bundleID: "org.mozilla.firefox"))
         #expect(ControlCommand.parse(URL(string: "pointsman://grant-profiles")!)?.kind == .grantProfiles)
         let s = ControlCommand.parse(URL(string: "pointsman:settings?tab=rules")!)!
+        #expect(ControlCommand.parse(URL(string: "pointsman:open?url=https%3A%2F%2Fa.com&source=com.google.Chrome")!)?.source == "com.google.Chrome")
         #expect(s.kind == .settings && s.tab == "rules")
     }
 
@@ -166,5 +167,26 @@ let corpus: [CorpusCase] = (try? JSONDecoder().decode([CorpusCase].self, from: f
         c.shownBrowsers = [ShownBrowser(destination: .browser(bundleID: "com.apple.Safari"), key: "s")]
         c.openClipboardInPrimary = Hotkey(key: "o", modifiers: [.control, .option, .command])
         #expect(try Config.decode(c.encoded()) == c)
+    }
+}
+
+@Suite struct NativeMessagingTests {
+    @Test func parsesExtensionRequest() {
+        let r = NativeMessaging.parse(Data(#"{"url":"https://a.com/x?y=1","prompt":true}"#.utf8))
+        #expect(r == NativeMessaging.Request(urls: [URL(string: "https://a.com/x?y=1")!], prompt: true))
+        #expect(NativeMessaging.parse(Data(#"{"url":"javascript:alert(1)"}"#.utf8)) == nil)
+        #expect(NativeMessaging.parse(Data("not json".utf8)) == nil)
+    }
+
+    @Test func controlURLRoundTrips() {
+        let r = NativeMessaging.Request(urls: [URL(string: "https://a.com/x?y=1&z=2")!], prompt: true)
+        let cmd = ControlCommand.parse(NativeMessaging.controlURL(for: r, source: "com.google.Chrome"))!
+        #expect(cmd.kind == .open && cmd.forcePrompt && cmd.source == "com.google.Chrome")
+        #expect(cmd.urls == r.urls)
+    }
+
+    @Test func framing() {
+        let f = NativeMessaging.frame(Data("{}".utf8))
+        #expect(f.count == 6 && f.prefix(4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } == 2)
     }
 }
