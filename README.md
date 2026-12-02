@@ -26,14 +26,19 @@ It adds about **10 ms** per link (measured: [docs/EXPERIMENTS.md](docs/EXPERIMEN
 
 ## Install
 
+**With a coding agent:** ask it to "install Pointsman from https://github.com/Ohadbasan/pointsman following AGENTS.md". It builds and installs; you click the three things macOS and Chrome reserve for you.
+
+**By hand:**
+
 ```bash
-make app        # builds build/Pointsman.app (ad-hoc signed)
+make install    # builds and installs /Applications/Pointsman.app (ad-hoc signed)
+make app        # build only, into build/
 make test       # unit + golden-corpus routing tests
 ```
 
 The build is ad-hoc signed, not notarized, so the first launch needs right-click › Open (or System Settings › Privacy & Security › Open Anyway).
 
-Open `build/Pointsman.app`. Settings opens on first launch: click **Make Default…** and approve macOS's dialog.
+Settings opens on first launch: click **Make Default…** and approve macOS's dialog.
 To list browser profiles, choose **Grant Access to Browser Profiles…** from the menu bar icon and click Grant Access once per browser.
 For links inside Chrome, load the extension: `chrome://extensions` › Developer mode › **Load unpacked** › `Extensions/Chrome` (once per profile).
 
@@ -90,6 +95,7 @@ Also `pointsman:settings` (optionally `?tab=rules`) and `pointsman:grant-profile
 - `Sources/PointsmanApp`: menu-bar app, picker, Settings, History, launcher.
 - `Sources/pmprobe`: experiment and benchmark CLI. `Sources/Sink`: test receiver app.
 - `Extensions/Chrome`: browser extension that sends links from inside Chrome to Pointsman (native messaging).
+- [AGENTS.md](AGENTS.md): install, develop and verify instructions for coding agents.
 - `.claude/skills/verify-pointsman`: drives an isolated verification build end to end and keeps proof.
 
 Docs: [FEATURES.md](docs/FEATURES.md) (feature-by-feature status) · [EXPERIMENTS.md](docs/EXPERIMENTS.md) (measurements behind the design)
