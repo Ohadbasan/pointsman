@@ -7,6 +7,8 @@ import PointsmanCore
 //   pmprobe handler <url>                  which app macOS would use for this URL
 //   pmprobe bench <router.app> <sink.app> [n] [--cold]
 //   pmprobe route <url> [sourceBundleID] [fn]   route with the live config (dry run)
+//   pmprobe route-config <config.json> <url> [sourceBundleID] [fn]   same, against a given config file
+//   pmprobe profiles                       installed browsers and profile ids (for config.json)
 
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 let logDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Pointsman")
@@ -90,6 +92,31 @@ case "handler":
     let u = URL(string: args[1])!
     let app = NSWorkspace.shared.urlForApplication(toOpen: u)
     print("\(args[1]) -> \(app.flatMap { Bundle(url: $0)?.bundleIdentifier } ?? "NONE") \(app?.path ?? "")")
+
+case "profiles":
+    // pmprobe profiles: installed browsers and their profiles, tab-separated, for writing config.json by hand:
+    //   <bundle id>\t<profile id or "-">\t<display name>\t<email>
+    // The profile id is what a {"type":"profile"} destination's "profile" field takes.
+    let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+    for known in ProfileParser.knownBrowsers.sorted() {
+        guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: known),
+              let id = Bundle(url: appURL)?.bundleIdentifier else { continue }
+        let name = FileManager.default.displayName(atPath: appURL.path).replacingOccurrences(of: ".app", with: "")
+        print("\(id)\t-\t\(name)\t")
+        var profiles: [BrowserProfile] = []
+        var source: URL?
+        if let dir = ProfileParser.chromiumBundleIDs[known] {
+            source = support.appendingPathComponent(dir).appendingPathComponent("Local State")
+            if let d = try? Data(contentsOf: source!) { profiles = ProfileParser.chromium(localState: d) }
+        } else if let dir = ProfileParser.firefoxProfileDirs[known] {
+            source = support.appendingPathComponent(dir).appendingPathComponent("profiles.ini")
+            if let s = try? String(contentsOf: source!, encoding: .utf8) { profiles = ProfileParser.firefox(profilesIni: s) }
+        }
+        if let source, profiles.isEmpty, FileManager.default.fileExists(atPath: source.path) {
+            FileHandle.standardError.write(Data("pmprobe: can't read \(source.path) (no access from this terminal?)\n".utf8))
+        }
+        for p in profiles { print("\(id)\t\(p.id)\t\(p.displayName)\t\(p.email ?? "")") }
+    }
 
 case "route":
     let cfgURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Pointsman/config.json")  // same path the app uses

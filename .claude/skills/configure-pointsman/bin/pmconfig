@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""pmconfig: inspect and safely edit Pointsman's config.json. Run with no arguments for usage.
+
+The live file is ~/Library/Application Support/Pointsman/config.json (override with PMCONFIG_FILE).
+Edits go to a draft copy; `apply` lints it, backs up the live file and swaps the draft in atomically.
+"""
+import datetime, json, os, re, shutil, subprocess, sys, tempfile, time
+
+HOME = os.path.expanduser("~")
+LIVE = os.environ.get("PMCONFIG_FILE") or f"{HOME}/Library/Application Support/Pointsman/config.json"
+# A config outside the default folder (e.g. a pmverify run) has its log beside it in logs/.
+_local_events = os.path.join(os.path.dirname(LIVE), "logs/events.jsonl")
+EVENTS = os.environ.get("PMCONFIG_EVENTS") or \
+    (_local_events if os.path.exists(_local_events) else f"{HOME}/Library/Logs/Pointsman/events.jsonl")
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../../.."))
+
+TOP_KEYS = {"primary", "alternative", "unwrapRedirects", "stripTracking", "expandShortURLs", "builtInAppRoutes",
+            "disabledAppRoutes", "forceHTTPS", "stripMailtoOnCopy", "globalTransform", "shownBrowsers", "keepHistory",
+            "openClipboardInPrimary", "openClipboardInAlternative", "rules"}
+RULE_KEYS = {"id", "name", "enabled", "hosts", "sourceApps", "urlRegex", "destination", "transform"}
+DEST_FIELDS = {"browser": {"bundleID"}, "profile": {"bundleID", "profile"}, "private": {"bundleID"},
+               "app": {"bundleID"}, "shortcut": {"name"}, "copy": set(), "prompt": set()}
+BUILTIN_ROUTES = {"zoom", "teams", "figma", "meet"}
+
+
+def die(msg):
+    print(f"pmconfig: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def pmprobe(*args):
+    exe = os.path.join(REPO, "build/pmprobe")
+    cmd = [exe, *args] if os.access(exe, os.X_OK) else \
+        ["swift", "run", "-c", "release", "--package-path", REPO, "pmprobe", *args]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        die(f"pmprobe {args[0]} failed: {r.stderr.strip()[-400:]}")
+    if r.stderr.strip():
+        print(r.stderr.strip(), file=sys.stderr)
+    return r.stdout
+
+
+def profiles():
+    rows = [line.split("\t") for line in pmprobe("profiles").splitlines() if line]
+    return [(r + [""] * 4)[:4] for r in rows]
+
+
+def installed(bundle_id):
+    out = subprocess.run(["mdfind", f"kMDItemCFBundleIdentifier == '{bundle_id}'c"], capture_output=True, text=True).stdout
+    return any(p.endswith(".app") for p in out.splitlines())
+
+
+def find_apps(name):
+    q = f"kMDItemContentType == 'com.apple.application-bundle' && kMDItemDisplayName == '*{name}*'cd"
+    for path in subprocess.run(["mdfind", q], capture_output=True, text=True).stdout.splitlines():
+        bid = subprocess.run(["mdls", "-raw", "-name", "kMDItemCFBundleIdentifier", path],
+                             capture_output=True, text=True).stdout.strip()
+        if bid and bid != "(null)":
+            yield bid, path
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        die(f"{path} not found (has Pointsman been opened once?)")
+    except json.JSONDecodeError as e:
+        die(f"{path} is not valid JSON: {e}")
+
+
+def describe(dest):
+    t = dest.get("type")
+    if t == "profile":
+        return f"{dest.get('bundleID')} › {dest.get('profile')}"
+    if t in ("browser", "app"):
+        return dest.get("bundleID", "?")
+    if t == "private":
+        return f"{dest.get('bundleID')} (private)"
+    if t == "shortcut":
+        return f"shortcut “{dest.get('name')}”"
+    return t or "?"
+
+
+def lint(cfg):
+    """Returns (errors, warnings). Errors block `apply`."""
+    errors, warnings = [], []
+    profs = profiles()
+    known_profiles = {(b.lower(), p) for b, p, _, _ in profs if p != "-"}
+    profile_browsers = {b.lower() for b, p, _, _ in profs if p != "-"}
+
+    def check_dest(where, d):
+        if not isinstance(d, dict) or d.get("type") not in DEST_FIELDS:
+            errors.append(f"{where}: destination type must be one of {sorted(DEST_FIELDS)}, got {d!r}")
+            return
+        need = DEST_FIELDS[d["type"]]
+        for k in need - d.keys():
+            errors.append(f"{where}: {d['type']} destination needs \"{k}\"")
+        for k in d.keys() - need - {"type"}:
+            warnings.append(f"{where}: unknown destination key \"{k}\" is ignored")
+        bid = d.get("bundleID")
+        if bid and not installed(bid):
+            warnings.append(f"{where}: app {bid} is not installed")
+        if d["type"] == "profile" and bid:
+            if bid.lower() in profile_browsers and (bid.lower(), d.get("profile")) not in known_profiles:
+                ids = sorted(p for b, p in known_profiles if b == bid.lower())
+                errors.append(f"{where}: {bid} has no profile \"{d.get('profile')}\" (ids: {ids}; use the id, not the display name)")
+
+    if "primary" not in cfg:
+        errors.append("\"primary\" is required")
+    for k in cfg.keys() - TOP_KEYS:
+        warnings.append(f"unknown top-level key \"{k}\" is ignored")
+    for k in ("primary", "alternative"):
+        if k in cfg:
+            check_dest(k, cfg[k])
+    for i, s in enumerate(cfg.get("shownBrowsers", [])):
+        check_dest(f"shownBrowsers[{i}]", s.get("destination"))
+    for r in set(cfg.get("disabledAppRoutes", [])) - BUILTIN_ROUTES:
+        warnings.append(f"disabledAppRoutes: unknown route \"{r}\" (known: {sorted(BUILTIN_ROUTES)})")
+
+    ids = set()
+    for i, rule in enumerate(cfg.get("rules", [])):
+        where = f"rules[{i}] “{rule.get('name', '?')}”"
+        if "name" not in rule:
+            errors.append(f"{where}: \"name\" is required")
+        for k in rule.keys() - RULE_KEYS:
+            warnings.append(f"{where}: unknown key \"{k}\" is ignored (did you mean one of {sorted(RULE_KEYS)}?)")
+        if "id" in rule:
+            if rule["id"] in ids:
+                errors.append(f"{where}: duplicate id {rule['id']}")
+            ids.add(rule["id"])
+        if not rule.get("hosts") and not rule.get("sourceApps") and not rule.get("urlRegex"):
+            errors.append(f"{where}: no hosts, sourceApps or urlRegex, so it never matches")
+        for h in rule.get("hosts", []):
+            if "://" in h or h.startswith("www."):
+                warnings.append(f"{where}: host \"{h}\": write the bare domain (\"example.com\"), it covers subdomains")
+        for a in rule.get("sourceApps", []):
+            if not installed(a):
+                warnings.append(f"{where}: source app {a} is not installed")
+        if rule.get("urlRegex"):
+            try:
+                re.compile(rule["urlRegex"])
+            except re.error as e:
+                errors.append(f"{where}: urlRegex doesn't compile: {e}")
+        if "destination" not in rule:
+            errors.append(f"{where}: \"destination\" is required")
+        else:
+            check_dest(where, rule["destination"])
+    return errors, warnings
+
+
+def cmd_show(path=LIVE):
+    cfg = load(path)
+    print(f"file: {path}")
+    print(f"primary (normal click): {describe(cfg.get('primary', {}))}")
+    print(f"alternative (Fn+click): {describe(cfg.get('alternative', {'type': 'prompt'}))}")
+    flags = {k: cfg.get(k) for k in ("unwrapRedirects", "stripTracking", "expandShortURLs", "builtInAppRoutes", "forceHTTPS")}
+    print("options: " + ", ".join(f"{k}={v}" for k, v in flags.items() if v is not None))
+    if cfg.get("disabledAppRoutes"):
+        print(f"disabled built-in routes: {', '.join(cfg['disabledAppRoutes'])}")
+    rules = cfg.get("rules", [])
+    print(f"rules ({len(rules)}, first match wins):")
+    for i, r in enumerate(rules, 1):
+        m = []
+        if r.get("hosts"): m.append("hosts " + ", ".join(r["hosts"]))
+        if r.get("sourceApps"): m.append("from " + ", ".join(r["sourceApps"]))
+        if r.get("urlRegex"): m.append(f"regex /{r['urlRegex']}/")
+        off = "" if r.get("enabled", True) else " [disabled]"
+        print(f"  {i}. {r.get('name')}{off}: {' AND '.join(m) or '(no matchers)'} → {describe(r.get('destination', {}))}")
+
+
+def cmd_draft(out):
+    shutil.copyfile(LIVE, out)
+    print(out)
+
+
+def cmd_check(path, url, *rest):
+    cfg = load(path)
+    errors, warnings = lint(cfg)
+    for w in warnings: print(f"warning: {w}")
+    for e in errors: print(f"error: {e}")
+    if url:
+        print(pmprobe("route-config", path, url, *rest).strip())
+    return 1 if errors else 0
+
+
+def cmd_apply(path):
+    errors, warnings = lint(load(path))
+    for w in warnings: print(f"warning: {w}")
+    if errors:
+        for e in errors: print(f"error: {e}")
+        die("not applied: fix the errors above")
+    pmprobe("route-config", path, "https://example.com/")  # the app's own decoder must accept it
+    if os.path.exists(LIVE):
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        backup = f"{LIVE}.bak-{stamp}"
+        shutil.copy2(LIVE, backup)
+        print(f"backup: {backup}")
+    since = os.path.getsize(EVENTS) if os.path.exists(EVENTS) else 0
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(LIVE), prefix=".config-", suffix=".json")
+    with os.fdopen(fd, "w") as f, open(path) as src:
+        f.write(src.read())
+    os.replace(tmp, LIVE)
+    print(f"applied: {LIVE}")
+    time.sleep(2)  # the app polls the file once a second
+    if os.path.exists(EVENTS):
+        with open(EVENTS) as f:
+            f.seek(since)
+            if any('"config-invalid"' in line for line in f):
+                die("the running app rejected the new config (config-invalid); restore the backup")
+
+
+USAGE = """usage: pmconfig <command>
+  show [file]                      summary of the live config (or [file]): primary, Fn, rules in order
+  profiles                         installed browsers and profile ids (bundle id, profile id, name, email)
+  app <name>                       bundle ids of installed apps whose name contains <name>
+  draft <out.json>                 copy the live config to <out.json> for editing
+  check <file> [url [sourceBundleID] [fn]]   lint <file>; with a url, show where it would go and why
+  apply <file>                     lint, back up the live config, replace it atomically, confirm the app took it"""
+
+def main():
+    a = sys.argv[1:]
+    if not a: print(USAGE); return 0
+    c, rest = a[0], a[1:]
+    if c == "show": cmd_show(*rest[:1])
+    elif c == "profiles":
+        for b, p, n, e in profiles(): print("\t".join([b, p, n, e]).rstrip())
+    elif c == "app" and rest:
+        found = list(find_apps(rest[0]))
+        for bid, path in found: print(f"{bid}\t{path}")
+        if not found: die(f"no installed app matches “{rest[0]}”")
+    elif c == "draft" and rest: cmd_draft(rest[0])
+    elif c == "check" and rest: return cmd_check(rest[0], *(rest[1:2] or [None]), *rest[2:])
+    elif c == "apply" and rest: cmd_apply(rest[0])
+    else: print(USAGE); return 2
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

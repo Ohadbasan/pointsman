@@ -33,9 +33,24 @@ ls ~/Library/Application\ Support/Google/Chrome/NativeMessagingHosts/dev.pointsm
 Notes:
 - The build is ad-hoc signed. If macOS blocks the first launch: System Settings › Privacy & Security › **Open Anyway**.
 - Each rebuild changes the signature, so macOS may forget the profile grant. Repeat step 2 if the picker stops listing profiles.
-- User config is one file: `~/Library/Application Support/Pointsman/config.json`, reloaded within 1 s of an edit.
-  Its format is in the README's "Rules" section. Don't overwrite it without asking: it holds the user's rules.
 - Fn+click works for links clicked in other apps (Slack, Mail, …), never inside a browser. That is what the extension is for.
+
+## Configure routing for a user
+
+When the user asks for a routing change ("Slack links → my work Chrome", "GitHub in Firefox", "why did this open there?"),
+follow `.claude/skills/configure-pointsman/SKILL.md`. In short:
+
+```bash
+P=.claude/skills/configure-pointsman/bin/pmconfig
+$P show                     # current rules, in match order
+$P profiles; $P app slack   # real profile ids and bundle ids; never guess them
+$P draft /tmp/draft.json    # edit the draft, not the live file
+$P check /tmp/draft.json https://github.com/x com.tinyspeck.slackmacgap   # lint + where the link would go, and why
+$P apply /tmp/draft.json    # lint, back up, swap in atomically; the app reloads within 1 s
+```
+
+The config is `~/Library/Application Support/Pointsman/config.json` and holds the user's rules: never overwrite it
+by hand. Format: the skill's "Format" section (also the README's "Rules").
 
 ## Develop
 

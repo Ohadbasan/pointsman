@@ -78,6 +78,8 @@ Settings › Rules (with a live "Try it" tester), or `⌘`-click a browser in th
 
 - **Destinations:** `browser`, `profile`, `private`, `app`, `shortcut`, `copy`, `prompt`.
 - **Matchers** (all given must match): `hosts` (domain + subdomains, `*.x` subdomains only, optional path prefix), `sourceApps`, `urlRegex`. Optional `transform` script per rule, plus `globalTransform` before all rules.
+- **With a coding agent:** ask it for the change in plain words ("Slack links → my work Chrome"). It follows
+  [configure-pointsman](.claude/skills/configure-pointsman/SKILL.md): looks up real profile and app ids, tests the rule, backs up your config, then applies it.
 - **Order:** unwrap redirect wrappers → strip tracking → global script → Fn → first matching rule → built-in app routes → primary (with optional HTTPS upgrade).
 
 ## URL scheme
