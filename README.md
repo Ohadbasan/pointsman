@@ -16,7 +16,7 @@ A pointsman is the railway worker who throws the switch that sends each train on
 - **into desktop apps.** Zoom, Teams and Figma links open in their apps; Meet goes to Chrome.
 - **through a picker when you hold Fn (🌐).** Every browser and profile, one keypress away.
 - **cleaned first.** Tracking parameters removed, Outlook SafeLinks and other redirect wrappers unwrapped.
-- **from inside Chrome too.** Right-click a link, or click the toolbar button, with the [Chrome extension](Extensions/Chrome/README.md).
+- **from inside Chrome too.** Option+click a link, right-click it, or click the toolbar button, with the [Chrome extension](Extensions/Chrome/README.md).
 
 It adds about **10 ms** per link (measured: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) §4).
 
@@ -50,7 +50,7 @@ For links inside Chrome, load the extension: `chrome://extensions` › Developer
 | Hold Fn (🌐) and click | The picker: `1`–`9` or a letter picks; `⌘`-click = always open this site here; `⌃` = background; `⇧`/`⌘C` = copy; `⌥` = copy/share |
 | Menu bar icon | Primary browser or profile, Fn browser, `⌥`-click to launch a browser, History (`⌘Y`), Settings (`⌘,`) |
 | Select text with links › Services | **Open URLs with Pointsman** (hold `⌥` for the picker) |
-| Inside Chrome (right-click a link, or the toolbar button) | The picker, via the [Chrome extension](Extensions/Chrome/README.md). Fn+click can't work inside a browser: those clicks never leave it. |
+| Inside Chrome (Option+click a link, right-click it, or the toolbar button) | The picker, via the [Chrome extension](Extensions/Chrome/README.md). Fn+click can't work inside a browser: those clicks never leave it. |
 
 <p align="center">
   <img src="docs/assets/settings.png" width="620" alt="Pointsman settings">

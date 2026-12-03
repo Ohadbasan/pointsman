@@ -18,7 +18,8 @@ Three steps only the user can do. macOS and Chrome won't let an agent do them. T
 2. **Grant access to browser profiles** (to list Chrome/Firefox profiles): menu bar icon ›
    **Grant Access to Browser Profiles…** › click **Grant Access** in each panel. Don't navigate elsewhere in the panel.
 3. **Optional, for links clicked inside Chrome:** `chrome://extensions` › turn on **Developer mode** › **Load unpacked** ›
-   choose `<clone>/Extensions/Chrome`. Once per Chrome profile. Tip: copy the path first
+   choose `<clone>/Extensions/Chrome`. Once per Chrome profile. Then Option+click a link in Chrome opens the picker.
+   After `git pull`, click the reload icon on the extension's card and reload open tabs. Tip: copy the path first
    (`printf '%s' "$PWD/Extensions/Chrome" | pbcopy`); in the file dialog, ⌘⇧G, ⌘V, Enter.
 
 Check the install:

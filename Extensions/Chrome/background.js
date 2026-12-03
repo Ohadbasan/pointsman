@@ -29,3 +29,8 @@ chrome.contextMenus.onClicked.addListener((info) => {
 chrome.action.onClicked.addListener((tab) => {
   if (tab.url) send(tab.url);
 });
+
+// Option+click on a link (click.js).
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.open) send(msg.open);
+});

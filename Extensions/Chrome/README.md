@@ -3,6 +3,7 @@
 Links clicked *inside* a browser never reach the default browser, so Pointsman can't see them.
 This extension hands them over: Pointsman then shows its picker.
 
+- **Option+click** a link (works in web apps like WhatsApp Web, Gmail, Slack)
 - Right-click a link › **Open Link with Pointsman**
 - Right-click a page, or click the toolbar button › **Open Page with Pointsman**
 
@@ -21,4 +22,6 @@ The extension calls `chrome.runtime.sendNativeMessage("dev.pointsman.pointsman",
 Chrome starts the Pointsman binary as a native messaging host (manifest in
 `<browser data folder>/NativeMessagingHosts/dev.pointsman.pointsman.json`, written by the app on launch).
 The host forwards the link to the running app as `pointsman:open?url=…&prompt&source=<browser bundle ID>`.
-No page access, no web requests. The `key` in `manifest.json` fixes the extension ID the host allows.
+Option+click comes from `click.js`, a content script on http(s) pages: it reads only the clicked link,
+stops the page and Chrome from handling that click (Chrome would download the link), and sends the URL to the extension.
+No web requests; nothing else on the page is read. The `key` in `manifest.json` fixes the extension ID the host allows.
