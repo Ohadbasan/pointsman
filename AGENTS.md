@@ -54,7 +54,7 @@ Layout:
 - `docs/EXPERIMENTS.md`: measurements behind design choices (why no App Sandbox, how profiles are opened). Read it before changing the launcher.
 
 Conventions: Swift 6 toolchain with `swiftLanguageModes: [.v5]`; app code is `@MainActor`.
-The app is deliberately unsandboxed, because the sandbox drops browser launch arguments (EXPERIMENTS §7–7c).
+The app is deliberately unsandboxed, because the sandbox drops browser launch arguments (EXPERIMENTS §7a–7d).
 
 ## Verify a change in the real app
 

@@ -20,7 +20,7 @@ Legend: ✅ verified end-to-end on a real Mac · 🧪 built + unit-tested or com
 | Short URL expansion | opt-in, one HEAD request, 1.5 s budget | 🧪 |
 | Tracking parameter removal | hand-maintained list | ✅ golden tests |
 | Force HTTPS except local addresses | Extras toggle | 🧪 unit-tested |
-| Send links from inside Chrome (context menu, toolbar button) | Chrome extension + native messaging host in the app | ✅ toolbar → picker (Chrome for Testing); 🧪 context menu |
+| Send links from inside Chrome (Option+click, context menu, toolbar button) | Chrome extension (content script for Option+click) + native messaging host in the app | ✅ toolbar and Option+click → picker (Chrome for Testing), Option+click on WhatsApp Web (real Chrome); 🧪 context menu |
 
 ## Browser prompt (picker)
 
