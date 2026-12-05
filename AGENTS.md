@@ -4,7 +4,10 @@ Instructions for coding agents (Claude Code, Codex, Cursor, …) working in or i
 
 ## Install Pointsman for a user
 
-Requirements: macOS 14+, Xcode command line tools with a Swift 6 toolchain (`swift --version`).
+Quickest, no toolchain needed: `brew install --cask ohadbasan/pointsman/pointsman`. Then tell the user the three steps below;
+for step 3 the extension folder is `/Applications/Pointsman.app/Contents/Resources/ChromeExtension`.
+
+From source. Requirements: macOS 14+, Xcode command line tools with a Swift 6 toolchain (`swift --version`).
 
 ```bash
 git clone https://github.com/Ohadbasan/pointsman.git && cd pointsman
@@ -60,6 +63,7 @@ by hand. Format: the skill's "Format" section (also the README's "Rules").
 | Build all bundles into `build/` | `make app` |
 | Build + install to /Applications | `make install` |
 | Latency benchmark | `make bench` |
+| Release zip (universal) for GitHub + the Homebrew tap | `scripts/release.sh` (steps in its header) |
 
 Layout:
 - `Sources/PointsmanCore`: pure routing (rules, unwrapping, tracking removal, URL scheme parsing, native messaging format). No AppKit.

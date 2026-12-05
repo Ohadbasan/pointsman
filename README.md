@@ -26,9 +26,15 @@ It adds about **10 ms** per link (measured: [docs/EXPERIMENTS.md](docs/EXPERIMEN
 
 ## Install
 
+**With Homebrew** (macOS 14+, Apple silicon or Intel):
+
+```bash
+brew install --cask ohadbasan/pointsman/pointsman
+```
+
 **With a coding agent:** ask it to "install Pointsman from https://github.com/Ohadbasan/pointsman following AGENTS.md". It builds and installs; you click the three things macOS and Chrome reserve for you.
 
-**By hand:**
+**From source:**
 
 ```bash
 make install    # builds and installs /Applications/Pointsman.app (ad-hoc signed)
@@ -36,11 +42,12 @@ make app        # build only, into build/
 make test       # unit + golden-corpus routing tests
 ```
 
-The build is ad-hoc signed, not notarized, so the first launch needs right-click › Open (or System Settings › Privacy & Security › Open Anyway).
+The build is ad-hoc signed, not notarized, so the first launch of a source build needs right-click › Open (or System Settings › Privacy & Security › Open Anyway). The Homebrew install doesn't.
 
 Settings opens on first launch: click **Make Default…** and approve macOS's dialog.
 To list browser profiles, choose **Grant Access to Browser Profiles…** from the menu bar icon and click Grant Access once per browser.
-For links inside Chrome, load the extension: `chrome://extensions` › Developer mode › **Load unpacked** › `Extensions/Chrome` (once per profile).
+For links inside Chrome, load the extension: `chrome://extensions` › Developer mode › **Load unpacked** › `Extensions/Chrome` in a clone, or
+`/Applications/Pointsman.app/Contents/Resources/ChromeExtension` (once per profile).
 
 ## Use
 
