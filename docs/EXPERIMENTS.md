@@ -125,7 +125,7 @@ Also available as `open pointsman://grant-profiles`.
 
 Gotchas found:
 - Opening the panel at the parent with the folder name preselected did not select it; users granted the parent. Opening *inside* the folder fixed it.
-- An App Store build needs the sandbox. None of the launch methods in §7a work there (below); a companion browser extension does work (§7b).
+- An App Store build needs the sandbox. None of the launch methods in §7a work there; `NSUserUnixTask` does (§7e), and so does a companion browser extension (§7b).
 - Ad-hoc signed dev builds may need re-granting after a rebuild (the code signature changes).
 - Windows (picker, grant panel) must open on the screen with the mouse; `NSScreen.main` put them on the other display.
 
@@ -216,5 +216,30 @@ So a plain sandbox plus a user-granted browser folder is enough to open profiles
 | SingletonSocket through the granted folder's symlink | ❌ EPERM |
 | SingletonSocket at the resolved `$TMPDIR` path | ❌ EPERM |
 
-Untested hypothesis: the sandbox drops launch arguments only for ad-hoc-signed apps (§7a used ad-hoc signing),
-and a Developer ID/App Store-signed app keeps them. Needs a real signing identity; none on this Mac.
+Answered in §7e: it passes arguments through a script run with `NSUserUnixTask`, not through the sandboxed launch APIs.
+
+## 7e. How a sandboxed app gets launch arguments through: `NSUserUnixTask`
+
+Why §7a failed: Apple documents that `NSWorkspace.OpenConfiguration.arguments` is ignored when the caller is sandboxed.
+A process tracer (`experiments/unix-task/trace.sh`, polls `ps` every 5 ms) showed it directly: from the sandbox, every
+launch path below starts a new browser process with **no arguments at all**. The unsandboxed control got them.
+Harness: `experiments/unix-task/` (sandboxed, ad-hoc signed, the same three entitlements as §7d). Target: a copy of
+Chrome for Testing with Profile A (last used) and Profile B. Run `r195331`, 2026-12-03/05. Proof: each profile's `History` DB.
+
+| Method (sandboxed) | Argv of the new browser process | Landed in |
+|---|---|---|
+| `openApplication` ± `createsNewApplicationInstance` | none | nowhere |
+| `open([url], withApplicationAt:)` ± `createsNewApplicationInstance` | none | nowhere |
+| deprecated `launchApplication(at:options:configuration:)` `.arguments` | none | nowhere |
+| `LSOpenFromURLSpec` new instance | none | nowhere |
+| Unsandboxed control (`openurls-new`) | `--profile-directory=Profile B` | — |
+| **`NSUserUnixTask` running `~/Library/Application Scripts/<bundle id>/open.sh` = `exec /usr/bin/open "$@"`** | `--profile-directory=Profile B <url>` | **Profile B only ✅** |
+
+What pointed here: the shipping router of §7d (public signing metadata and bundle file list only; no decompiling) says in
+its docs that it passes `--profile-directory`, and its bundle carries a two-line `Resources/Script/open.sh`.
+Scripts in the Application Scripts folder run **outside** the sandbox (that is what the folder is for), with only the
+three plain entitlements. This is an App Store route.
+
+The catch: the sandboxed app can't install the script itself. Writing to its own Application Scripts folder failed with
+EPERM (`write-scripts`). Apple's documented way is an `NSOpenPanel` opened at that folder, so the user grants it
+once and the app copies the script in. Not tested here: that panel step, and Firefox (`-P <profile>`).
