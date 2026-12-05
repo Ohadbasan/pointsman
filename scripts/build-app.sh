@@ -5,10 +5,10 @@ cd "$(dirname "$0")/.."
 CONFIG="${CONFIG:-release}"
 # UNIVERSAL=1 builds arm64 + x86_64 (release zips); default is this Mac's architecture.
 ARCH=(); [ "${UNIVERSAL:-}" = 1 ] && ARCH=(--arch arm64 --arch x86_64)
-swift build -c "$CONFIG" "${ARCH[@]}" --product Pointsman
-swift build -c "$CONFIG" "${ARCH[@]}" --product Sink
-swift build -c "$CONFIG" "${ARCH[@]}" --product pmprobe
-BIN="$(swift build -c "$CONFIG" "${ARCH[@]}" --show-bin-path)"
+swift build -c "$CONFIG" ${ARCH[@]+"${ARCH[@]}"} --product Pointsman
+swift build -c "$CONFIG" ${ARCH[@]+"${ARCH[@]}"} --product Sink
+swift build -c "$CONFIG" ${ARCH[@]+"${ARCH[@]}"} --product pmprobe
+BIN="$(swift build -c "$CONFIG" ${ARCH[@]+"${ARCH[@]}"} --show-bin-path)"
 mkdir -p build
 
 bundle() { # name executable plist [entitlements]
