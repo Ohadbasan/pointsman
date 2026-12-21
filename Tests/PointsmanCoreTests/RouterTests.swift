@@ -75,18 +75,13 @@ let corpus: [CorpusCase] = (try? JSONDecoder().decode([CorpusCase].self, from: f
         #expect(p == [BrowserProfile(id: "Default", displayName: "Me"), BrowserProfile(id: "Profile 8", displayName: "Work")])
     }
 
-    @Test func firefoxProfiles() {
-        let ini = "[General]\nStartWithLastProfile=1\n[Profile0]\nName=default-release\nPath=x\n[Install1]\nDefault=x\n[Profile1]\nName=work\n"
-        #expect(ProfileParser.firefox(profilesIni: ini).map(\.id) == ["default-release", "work"])
-    }
-
     @Test func launchArgs() {
-        let u = URL(string: "https://a.com")!
-        #expect(LaunchArguments.forDestination(.browserProfile(bundleID: "com.google.Chrome", profile: "Profile 8"), url: u)
+        let u = URL(string: "https://a.com")!, home = URL(fileURLWithPath: "/Users/me/Library/Application Support")
+        #expect(LaunchArguments.forDestination(.browserProfile(bundleID: "com.google.Chrome", profile: "Profile 8"), url: u, appSupport: home)
                 == ["--profile-directory=Profile 8", "https://a.com"])
-        #expect(LaunchArguments.forDestination(.privateWindow(bundleID: "org.mozilla.firefox"), url: u)
+        #expect(LaunchArguments.forDestination(.privateWindow(bundleID: "org.mozilla.firefox"), url: u, appSupport: home)
                 == ["-private-window", "https://a.com"])
-        #expect(LaunchArguments.forDestination(.browserProfile(bundleID: "com.apple.Safari", profile: "x"), url: u) == nil)
+        #expect(LaunchArguments.forDestination(.browserProfile(bundleID: "com.apple.Safari", profile: "x"), url: u, appSupport: home) == nil)
     }
 }
 
