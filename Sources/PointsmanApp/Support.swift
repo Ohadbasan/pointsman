@@ -58,8 +58,9 @@ enum EventLog {
         let m = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? .distantPast
         guard force || m != mtime else { return }
         mtime = m
-        if let data = try? Data(contentsOf: url), let c = try? Config.decode(data) {
-            if c != config { config = c }
+        if let data = try? Data(contentsOf: url), let decoded = try? Config.decode(data) {
+            let c = Installed.migratingFirefoxProfileNames(decoded)
+            if c != config { config = c } else if c != decoded { save() }
         } else if !FileManager.default.fileExists(atPath: url.path) {
             config = Config(primary: .browser(bundleID: Installed.fallbackPrimary()))
             save()
@@ -122,19 +123,57 @@ enum Installed {
         isChromium(bundleID) || ProfileParser.firefoxBundleIDs.contains(bundleID.lowercased())
     }
 
+    /// ~/Library/Application Support of the real user, where browsers keep their profiles.
+    static let browserData = realHome.appendingPathComponent("Library/Application Support")
+
     static func profiles(_ bundleID: String) -> [BrowserProfile] {
-        let base = realHome.appendingPathComponent("Library/Application Support")
         if let sub = ProfileParser.chromiumBundleIDs[bundleID.lowercased()] {
-            let file = base.appendingPathComponent("\(sub)/Local State")
+            let file = browserData.appendingPathComponent("\(sub)/Local State")
             guard let data = try? ProfileAccess.read(file) else { return [] }
             return ProfileParser.chromium(localState: data)
         }
-        if let sub = ProfileParser.firefoxProfileDirs[bundleID.lowercased()] {
-            let file = base.appendingPathComponent("\(sub)/profiles.ini")
-            guard let data = try? ProfileAccess.read(file) else { return [] }
-            return ProfileParser.firefox(profilesIni: String(decoding: data, as: UTF8.self))
+        if let ff = firefoxData(bundleID) {
+            return ProfileParser.firefox(profilesIni: ff.ini, stores: ff.stores)
         }
         return []
+    }
+
+    /// profiles.ini, plus the store of each profile group it lists (picked by its StoreID).
+    static func firefoxData(_ bundleID: String) -> (ini: String, stores: [String: [FirefoxStoreRow]])? {
+        guard let sub = ProfileParser.firefoxProfileDirs[bundleID.lowercased()] else { return nil }
+        let folder = browserData.appendingPathComponent(sub)
+        guard let data = try? ProfileAccess.read(folder.appendingPathComponent("profiles.ini")) else { return nil }
+        let ini = String(decoding: data, as: UTF8.self)
+        var stores: [String: [FirefoxStoreRow]] = [:]
+        for storeID in Set(ProfileParser.firefoxIni(ini).compactMap(\.storeID)) {
+            let store = FirefoxProfileStore.url(firefoxFolder: folder, storeID: storeID)
+            do {
+                stores[storeID] = try ProfileAccess.withAccess(to: store) { try FirefoxProfileStore.rows(at: store) }
+            } catch {
+                EventLog.write(["event": "firefox-store-unreadable", "path": store.path, "error": "\(error)"])
+            }
+        }
+        return (ini, stores)
+    }
+
+    /// Profile name -> directory, for destinations saved before Firefox profile ids were directories.
+    static func firefoxIDsByName(_ bundleID: String) -> [String: String] {
+        guard let ff = firefoxData(bundleID) else { return [:] }
+        return ProfileParser.firefoxIDsByName(profilesIni: ff.ini, stores: ff.stores)
+    }
+
+    static func resolvingFirefoxProfileName(_ d: Destination) -> Destination {
+        d.resolvingFirefoxProfileName { firefoxIDsByName($0)[$1] }
+    }
+
+    /// Rewrites Firefox profile names in a config to directories. Reads profiles only if the config has names.
+    static func migratingFirefoxProfileNames(_ c: Config) -> Config {
+        let ids = c.bundleIDsWithFirefoxProfileNames
+        guard !ids.isEmpty else { return c }
+        let tables = Dictionary(uniqueKeysWithValues: ids.map { ($0, firefoxIDsByName($0)) })
+        let out = c.resolvingFirefoxProfileNames { tables[$0]?[$1] }
+        if out != c { EventLog.write(["event": "config-migrated", "change": "firefox-profile-names-to-directories"]) }
+        return out
     }
 }
 
@@ -265,11 +304,16 @@ enum ProfileAccess {
     static let key = "profileFolderBookmarks"  // [folder path: bookmark]
 
     static func read(_ file: URL) throws -> Data {
-        do { return try Data(contentsOf: file) } catch {
+        try withAccess(to: file) { try Data(contentsOf: file) }
+    }
+
+    /// Runs `body`; if that fails, runs it again inside the grant for the browser folder holding `file`.
+    static func withAccess<T>(to file: URL, _ body: () throws -> T) throws -> T {
+        do { return try body() } catch {
             guard let folder = bookmarks().first(where: { file.path.hasPrefix($0.path + "/") }) else { throw error }
             let ok = folder.startAccessingSecurityScopedResource()
             defer { if ok { folder.stopAccessingSecurityScopedResource() } }
-            return try Data(contentsOf: file)
+            return try body()
         }
     }
 
@@ -343,6 +387,8 @@ enum ProfileAccess {
         }
         UserDefaults.standard.set(dict, forKey: key)
         Catalog.invalidate()
+        // Profile names in the config can be migrated to directories now that the profiles are readable.
+        ConfigStore.shared.reloadIfChanged(force: true)
     }
 }
 
@@ -373,10 +419,11 @@ final class Launcher {
             }
         case .browser(let id), .app(let id), .browserProfile(let id, _), .privateWindow(let id):
             guard let appURL = Installed.appURL(id) else { done("app not installed: \(id)"); return }
+            let target = Installed.resolvingFirefoxProfileName(destination)
             var args: [String]?
-            switch destination {
+            switch target {
             case .browserProfile, .privateWindow:
-                args = LaunchArguments.forDestination(destination, url: first).map { Array($0.dropLast()) }
+                args = LaunchArguments.forDestination(target, url: first, appSupport: Installed.browserData).map { Array($0.dropLast()) }
             default: break
             }
             if options.newWindow, Installed.isChromium(id) { args = (args ?? []) + ["--new-window"] }
@@ -396,9 +443,10 @@ final class Launcher {
     /// Launch a browser (Option-click in the menu) without opening a link.
     func launch(_ destination: Destination) {
         guard let id = destination.bundleID, let appURL = Installed.appURL(id) else { return }
-        switch destination {
+        switch Installed.resolvingFirefoxProfileName(destination) {
         case .browserProfile(_, let p):
-            run("/usr/bin/open", ["-na", appURL.path, "--args"] + (Installed.isChromium(id) ? ["--profile-directory=\(p)"] : ["-P", p])) { _ in }
+            guard let args = LaunchArguments.selectProfile(bundleID: id, profile: p, appSupport: Installed.browserData) else { return }
+            run("/usr/bin/open", ["-na", appURL.path, "--args"] + args) { _ in }
         case .privateWindow:
             run("/usr/bin/open", ["-na", appURL.path, "--args"] + (Installed.isChromium(id) ? ["--incognito"] : ["-private-window"])) { _ in }
         default:
