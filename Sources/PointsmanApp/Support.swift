@@ -47,6 +47,7 @@ enum EventLog {
         didSet { if config != oldValue { save() } }
     }
     private var mtime: Date = .distantPast
+    private var watcher: FSEventStreamRef?
 
     private init() {
         config = Config(primary: .browser(bundleID: "com.apple.Safari"))
@@ -66,6 +67,29 @@ enum EventLog {
         } else {
             EventLog.write(["event": "config-invalid", "path": url.path])
         }
+    }
+
+    /// Reloads when config.json changes on disk (hand edits, `pmconfig apply`) instead of polling it.
+    /// Watches the folder, not the file: atomic saves replace the file, so a watch on the old inode would go quiet.
+    /// FSEvents coalesces a burst of events (temp file, rename, attributes) into one callback `latency` after the
+    /// first one. Our own saves are skipped by the mtime check in `reloadIfChanged`.
+    func startWatching() {
+        guard watcher == nil else { return }
+        let callback: FSEventStreamCallback = { _, _, _, paths, _, _ in
+            let changed = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []
+            guard changed.contains(where: { ($0 as NSString).lastPathComponent == "config.json" }) else { return }
+            MainActor.assumeIsolated { ConfigStore.shared.reloadIfChanged() }
+        }
+        let folder = url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents)
+        guard let stream = FSEventStreamCreate(nil, callback, nil, [folder] as CFArray,
+                                               FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.2, flags) else {
+            EventLog.write(["event": "config-watch-failed", "path": folder])
+            return
+        }
+        FSEventStreamSetDispatchQueue(stream, .main)
+        FSEventStreamStart(stream)
+        watcher = stream
     }
 
     private func save() {
