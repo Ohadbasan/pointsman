@@ -51,7 +51,7 @@ Legend: ✅ verified end-to-end on a real Mac · 🧪 built + unit-tested or com
 
 | Feature | Pointsman | Status |
 |---|---|---|
-| Option-click a browser in the menu to launch it; ⌥1–⌥9 | alternate menu items | 🧪 |
+| In the open menu, 1–9 sets the primary browser; Option-click or ⌥1–⌥9 launches it | alternate menu items | 🧪 |
 | History window | History… (⌘Y): search, open again, open with picker, copy | ✅ entries recorded |
 | Log | Settings › General › Show Log (JSON lines) | ✅ |
 | Keyboard shortcuts: open copied link in primary / alternative | Settings › Advanced (global hotkeys) | 🧪 |
