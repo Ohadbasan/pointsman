@@ -58,7 +58,7 @@ Each event line in `events.jsonl` is JSON: `url` (after routing), `destination` 
 Feature recipes: [features/README.md](features/README.md).
 
 What cannot be driven headlessly:
-- **Keys in the picker** (1–9, letters, arrows, ⌘C, ⇧, ⌥, ⌃) and **real clicks in other apps** need physical input. agent-desktop's headless `press` is refused for the borderless picker ("no verified focused element"). Use `agent-desktop … --headed` only after the user explicitly allows mouse/keyboard control; otherwise mark those sub-features *not verified* and say why.
+- **Keys in the picker** (1–9, letters, arrows, ⌘C, ⌥, ⌃) and **real clicks in other apps** need physical input. agent-desktop's headless `press` is refused for the borderless picker ("no verified focused element"). Use `agent-desktop … --headed` only after the user explicitly allows mouse/keyboard control; otherwise mark those sub-features *not verified* and say why.
 - **Fn detection** needs a human holding the Fn key. `pmverify send` always reports no modifiers.
 - **Services** ("Open URLs with Pointsman") are only registered by the user's main build, so they cannot target the verify instance.
 
