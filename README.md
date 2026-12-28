@@ -54,7 +54,7 @@ For links inside Chrome, load the extension: `chrome://extensions` › Developer
 | Do | Get |
 |---|---|
 | Click a link | It opens where your rules say, or in your primary browser |
-| Hold Fn (🌐) and click | The picker: `1`–`9` or a letter picks; `⌘`-click = always open this site here; `⌃` = background; `⇧`/`⌘C` = copy; `⌥` = copy/share |
+| Hold Fn (🌐) and click | The picker: `1`–`9` or a letter picks; `⌘`-click = always open this site here; `⌃` = background; `⌘C` = copy; `⌥` = copy/share |
 | Menu bar icon | Primary browser or profile, Fn browser, `⌥`-click to launch a browser, History (`⌘Y`), Settings (`⌘,`) |
 | Select text with links › Services | **Open URLs with Pointsman** (hold `⌥` for the picker) |
 | Inside Chrome (Option+click a link, right-click it, or the toolbar button) | The picker, via the [Chrome extension](Extensions/Chrome/README.md). Fn+click can't work inside a browser: those clicks never leave it. |

@@ -102,7 +102,7 @@ struct PickerView: View {
                 hint("↩", "Open")
                 hint("⌘", "Always here")
                 hint("⌃", "Background")
-                hint("⇧", "Copy")
+                hint("⌘C", "Copy")
                 hint("⌥", "More")
                 Spacer()
                 hint("esc", "")
@@ -235,8 +235,6 @@ final class KeyPanel: NSPanel {
         if e.type == .flagsChanged {
             model.optionHeld = flags.contains(.option)
             model.controlHeld = flags.contains(.control)
-            // Shift alone copies the link (like ⌘C).
-            if e.keyCode == 56 || e.keyCode == 60, flags == .shift { finish(.copy) }
             return false
         }
         let n = model.choices.count

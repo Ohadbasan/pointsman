@@ -34,7 +34,7 @@ Legend: ✅ verified end-to-end on a real Mac · 🧪 built + unit-tested or com
 | ⌘-click → always open this website there | creates/updates a domain rule | 🧪 (RuleFactory unit-tested) |
 | Right-click → create rule, new window | Open / Background / New Window (Chromium) / Always Open Here / Copy | 🧪 |
 | ⌥ shows Copy / Share | yes | 🧪 |
-| ⇧ or ⌘C copies the link | yes | 🧪 |
+| ⌘C copies the link | yes | 🧪 |
 | ⌃ opens in background | yes (`open -g`; the browser may still come forward) | 🧪 |
 | Shown on the screen you're using | screen with the mouse | ✅ |
 

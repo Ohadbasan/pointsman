@@ -9,7 +9,7 @@ The picker is a floating panel listing browsers and profiles (app icon, coloured
 - `picker-screen` opens on the screen with the mouse.
 - `picker-keys` 1–9 / letter keys / arrows + Return choose; Esc cancels.
 - `picker-always` ⌘-click creates or updates a domain rule.
-- `picker-copy-share` ⇧ or ⌘C copies; ⌥ reveals Copy and Share.
+- `picker-copy-share` ⌘C copies; ⌥ reveals Copy and Share.
 - `picker-background` ⌃-choose opens without activating the browser.
 
 ## How to get to it (user POV)
