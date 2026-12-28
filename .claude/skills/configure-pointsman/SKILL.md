@@ -20,7 +20,7 @@ Helper: `.claude/skills/configure-pointsman/bin/pmconfig` (below as `pmconfig`).
 2. **Resolve the user's words to ids.** Never guess them.
    - Apps: `pmconfig app slack` → `com.tinyspeck.slackmacgap`. Use the real app, not an updater or helper it also lists.
    - Browser profiles: `pmconfig profiles` → `bundleID  profileID  name  email`. A profile destination takes the
-     **profileID** (`Profile 8`, Firefox's profile name), never the display name. "My work profile" usually means
+     **profileID** (`Profile 8`; for Firefox/Zen the profile directory, `Profiles/abcd1234.work`), never the display name. "My work profile" usually means
      the one whose name or email is the work domain; if two could fit, ask the user.
 3. **Draft.** `pmconfig draft "$SCRATCH/draft.json"`, then edit that file (format below). Keep existing rules and
    unrelated keys untouched. Put specific rules before general ones.

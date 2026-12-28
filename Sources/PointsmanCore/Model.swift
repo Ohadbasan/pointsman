@@ -3,8 +3,9 @@ import Foundation
 /// Where a link ends up.
 public enum Destination: Codable, Hashable, Sendable, CustomStringConvertible {
     case browser(bundleID: String)
-    /// `profile` is the browser's on-disk profile identifier
-    /// (Chromium: directory name like "Profile 8"; Firefox: profile name).
+    /// `profile` is the browser's on-disk profile identifier (Chromium: directory name like "Profile 8";
+    /// Firefox: profile directory like "Profiles/abcd1234.work", relative to its data folder. A plain Firefox
+    /// profile name, as older configs hold, still works for profiles listed in profiles.ini).
     case browserProfile(bundleID: String, profile: String)
     case privateWindow(bundleID: String)
     /// A non-browser app (Zoom, Teams, Figma, a web-wrapper app...).

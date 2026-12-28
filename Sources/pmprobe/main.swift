@@ -109,8 +109,18 @@ case "profiles":
             source = support.appendingPathComponent(dir).appendingPathComponent("Local State")
             if let d = try? Data(contentsOf: source!) { profiles = ProfileParser.chromium(localState: d) }
         } else if let dir = ProfileParser.firefoxProfileDirs[known] {
-            source = support.appendingPathComponent(dir).appendingPathComponent("profiles.ini")
-            if let s = try? String(contentsOf: source!, encoding: .utf8) { profiles = ProfileParser.firefox(profilesIni: s) }
+            let folder = support.appendingPathComponent(dir)
+            source = folder.appendingPathComponent("profiles.ini")
+            if let s = try? String(contentsOf: source!, encoding: .utf8) {
+                var stores: [String: [FirefoxStoreRow]] = [:]
+                for sid in Set(ProfileParser.firefoxIni(s).compactMap(\.storeID)) {
+                    let store = FirefoxProfileStore.url(firefoxFolder: folder, storeID: sid)
+                    do { stores[sid] = try FirefoxProfileStore.rows(at: store) } catch {
+                        FileHandle.standardError.write(Data("pmprobe: \(error)\n".utf8))
+                    }
+                }
+                profiles = ProfileParser.firefox(profilesIni: s, stores: stores)
+            }
         }
         if let source, profiles.isEmpty, FileManager.default.fileExists(atPath: source.path) {
             FileHandle.standardError.write(Data("pmprobe: can't read \(source.path) (no access from this terminal?)\n".utf8))
