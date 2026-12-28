@@ -229,7 +229,10 @@ import PointsmanCore
         menu.addItem(NSMenuItem.sectionHeader(title: "Primary Browser"))
         let choices = Catalog.shown(config: c)
         for (i, choice) in choices.enumerated() {
-            let item = NSMenuItem(title: Catalog.label(for: choice.destination), action: #selector(setPrimary(_:)), keyEquivalent: "")
+            // AppKit pairs an alternate with the item above it only if both have the same key equivalent.
+            let key = i < 9 ? "\(i + 1)" : ""
+            let item = NSMenuItem(title: Catalog.label(for: choice.destination), action: #selector(setPrimary(_:)), keyEquivalent: key)
+            item.keyEquivalentModifierMask = []
             item.target = self
             item.representedObject = choice.destination
             item.image = small(Catalog.icon(for: choice.destination))
@@ -237,7 +240,7 @@ import PointsmanCore
             menu.addItem(item)
             // Hold Option: launch the browser instead (⌥1…⌥9 by position).
             let alt = NSMenuItem(title: "Launch \(Catalog.label(for: choice.destination))", action: #selector(launchBrowser(_:)),
-                                 keyEquivalent: i < 9 ? "\(i + 1)" : "")
+                                 keyEquivalent: key)
             alt.keyEquivalentModifierMask = .option
             alt.isAlternate = true
             alt.target = self
