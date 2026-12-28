@@ -202,7 +202,7 @@ def cmd_apply(path):
         f.write(src.read())
     os.replace(tmp, LIVE)
     print(f"applied: {LIVE}")
-    time.sleep(2)  # the app polls the file once a second
+    time.sleep(2)  # the app reloads on a file-system event (~0.2 s); leave margin
     if os.path.exists(EVENTS):
         with open(EVENTS) as f:
             f.seek(since)

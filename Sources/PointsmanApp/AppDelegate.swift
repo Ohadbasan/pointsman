@@ -42,8 +42,8 @@ import PointsmanCore
         HistoryWindowController.shared.reopen = { [weak self] u, d in self?.dispatch([u], source: nil, forced: d, forcePrompt: d == nil) }
 
         store.$config.sink { [weak self] c in self?.apply(c) }.store(in: &bag)
-        // Pick up hand edits to config.json without waiting for the next link (one stat() per second).
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in MainActor.assumeIsolated { ConfigStore.shared.reloadIfChanged() } }
+        // Pick up hand edits to config.json without waiting for the next link.
+        store.startWatching()
         EventLog.write(["event": "launched", "t": EventLog.now()])
 
         if !UserDefaults.standard.bool(forKey: "onboarded") {
